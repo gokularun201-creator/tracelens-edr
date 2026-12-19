@@ -1,0 +1,98 @@
+[
+  {
+    "id": "SIGMA-WIN-001",
+    "title": "Encoded PowerShell Execution",
+    "platform": "Windows",
+    "tactic": "Execution",
+    "technique_id": "T1059.001",
+    "technique_name": "Command and Scripting Interpreter: PowerShell",
+    "severity": "High",
+    "patterns": ["-enc ", "-encodedcommand", "powershell.exe -nop", "frombase64string"],
+    "explanation": "Attackers use Base64-encoded PowerShell commands to evade basic command-line logging and execute payloads in memory.",
+    "next_steps": [
+      "Decode the Base64 payload to inspect the exact command.",
+      "Check parent process (e.g., winword.exe, cmd.exe, explorer.exe).",
+      "Isolate host in EDR if unauthorized."
+    ]
+  },
+  {
+    "id": "SIGMA-WIN-002",
+    "title": "LSASS Credential Dumping Attempt",
+    "platform": "Windows",
+    "tactic": "Credential Access",
+    "technique_id": "T1003.001",
+    "technique_name": "OS Credential Dumping: LSASS Memory",
+    "severity": "Critical",
+    "patterns": ["lsass.exe", "sekurlsa", "procdump", "comsvcs.dll, minidump"],
+    "explanation": "Direct access to LSASS memory or minidump utilities indicates an attempt to harvest plaintext passwords or NTLM hashes.",
+    "next_steps": [
+      "Immediately isolate the endpoint via EDR.",
+      "Force password reset and revoke Kerberos TGTs for logged-in users.",
+      "Collect memory dump and check lateral movement logs."
+    ]
+  },
+  {
+    "id": "SIGMA-LIN-001",
+    "title": "SSH Brute Force Authentication Burst",
+    "platform": "Linux",
+    "tactic": "Credential Access",
+    "technique_id": "T1110.001",
+    "technique_name": "Brute Force: Password Guessing",
+    "severity": "Medium",
+    "patterns": ["failed password for", "invalid user", "authentication failure"],
+    "min_count": 3,
+    "explanation": "Multiple failed SSH login attempts from an external IP indicate automated credential guessing.",
+    "next_steps": [
+      "Check if a successful 'Accepted password/publickey' followed from the same IP.",
+      "Block the source IP at the firewall or fail2ban.",
+      "Enforce SSH key-only authentication."
+    ]
+  },
+  {
+    "id": "SIGMA-LIN-002",
+    "title": "Suspicious Cron Job Persistence",
+    "platform": "Linux",
+    "tactic": "Persistence",
+    "technique_id": "T1053.003",
+    "technique_name": "Scheduled Task/Job: Cron",
+    "severity": "High",
+    "patterns": ["/etc/cron", "crontab -e", "curl ", "| bash", "| sh"],
+    "explanation": "Modifying cron entries or piping remote scripts into bash/sh establishes persistent execution.",
+    "next_steps": [
+      "Inspect /etc/crontab and /var/spool/cron/crontabs/ for unauthorized entries.",
+      "Check outbound connections to the downloaded URL/IP.",
+      "Terminate malicious child processes."
+    ]
+  },
+  {
+    "id": "SIGMA-NET-001",
+    "title": "Outbound C2 / Suspicious Beaconing Connection",
+    "platform": "Cross-Platform",
+    "tactic": "Command and Control",
+    "technique_id": "T1071.001",
+    "technique_name": "Application Layer Protocol: Web Protocols",
+    "severity": "High",
+    "patterns": ["c2", "beacon", "4444", "8443", "invoke-webrequest", "wget http"],
+    "explanation": "Outbound HTTP/HTTPS or non-standard port traffic from a shell or script indicates potential Command-and-Control communication.",
+    "next_steps": [
+      "Block destination IP/domain on perimeter firewall and DNS sinkhole.",
+      "Inspect proxy/PCAP logs for exfiltrated data volume.",
+      "Run full IOC sweep across all endpoints."
+    ]
+  },
+  {
+    "id": "SIGMA-FP-001",
+    "title": "Routine Administrative / Scheduled Backup Activity",
+    "platform": "Cross-Platform",
+    "tactic": "Benign / Maintenance",
+    "technique_id": "FP-001",
+    "technique_name": "Authorized Admin Maintenance",
+    "severity": "Low",
+    "patterns": ["windows update", "apt-get update", "scheduled_backup", "healthcheck"],
+    "explanation": "Matches known authorized maintenance or health-check patterns; likely a False Positive unless paired with anomalous network/credential events.",
+    "next_steps": [
+      "Verify change ticket or maintenance window.",
+      "Mark as False Positive if confirmed authorized."
+    ]
+  }
+]

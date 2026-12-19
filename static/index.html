@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TraceLens-EDR — AI-Assisted Cybersecurity Investigation Platform</title>
+<style>
+  :root {
+    --bg: #071121;
+    --card: #0d1b33;
+    --border: #1e3557;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --cyan: #22d3ee;
+    --blue: #3b82f6;
+    --red: #ef4444;
+    --orange: #f97316;
+    --yellow: #eab308;
+    --green: #22c55e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: radial-gradient(circle at top right, #0f2547 0%, var(--bg) 60%);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 16px 28px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: rgba(7, 17, 33, 0.9);
+  }
+  .brand { font-size: 1.35rem; font-weight: 700; color: #fff; }
+  .brand span { color: var(--cyan); }
+  .badge {
+    font-size: 0.78rem;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--cyan);
+    color: var(--cyan);
+    background: rgba(34, 211, 238, 0.08);
+  }
+  main { max-width: 1200px; margin: 0 auto; padding: 22px 24px 48px; }
+  .grid-top { display: grid; grid-template-columns: 1.2fr 1fr; gap: 18px; margin-bottom: 18px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 18px;
+  }
+  h2 { margin: 0 0 10px; font-size: 1rem; color: var(--cyan); text-transform: uppercase; letter-spacing: 0.5px; }
+  textarea {
+    width: 100%;
+    min-height: 170px;
+    background: #050d1a;
+    color: #cbd5e1;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    font-family: Consolas, monospace;
+    font-size: 0.84rem;
+    resize: vertical;
+  }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  button {
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: #13284a;
+    color: #fff;
+    padding: 8px 13px;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 0.85rem;
+  }
+  button.primary { background: linear-gradient(90deg, #0284c7, #06b6d4); border-color: transparent; color: #04111f; }
+  button.safe { background: rgba(34, 197, 94, 0.14); border-color: var(--green); color: #86efac; }
+  .metrics { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 18px; }
+  .metric-box { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+  .metric-val { font-size: 1.45rem; font-weight: 700; color: #fff; }
+  .metric-lbl { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+  .sev-Critical { color: var(--red); }
+  .sev-High { color: var(--orange); }
+  .sev-Medium { color: var(--yellow); }
+  .sev-Low { color: var(--green); }
+  .story-wrap { overflow-x: auto; padding: 8px 0; }
+  .alert-card {
+    border: 1px solid var(--border);
+    background: #081428;
+    border-radius: 10px;
+    padding: 13px 15px;
+    margin-bottom: 12px;
+  }
+  .alert-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .pill { font-size: 0.75rem; padding: 2px 8px; border-radius: 6px; font-weight: 600; background: #172b4d; color: #cbd5e1; }
+  .evidence { background: #040a14; padding: 8px 10px; border-radius: 6px; font-family: Consolas, monospace; font-size: 0.78rem; color: #93c5fd; margin: 8px 0; overflow-x: auto; }
+  .ioc-list { font-family: Consolas, monospace; font-size: 0.82rem; color: #e2e8f0; }
+  @media (max-width: 860px) {
+    .grid-top, .metrics { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <div class="brand">Trace<span>Lens</span>-EDR</div>
+    <div style="font-size:0.8rem;color:var(--muted);">Cross-Platform Endpoint Investigation &bull; Attack Story Graph &bull; MITRE ATT&amp;CK &bull; Safe Simulation</div>
+  </div>
+  <div class="badge">Built by R.Gokul &bull; AI-Assisted SOC</div>
+</header>
+
+<main>
+  <div class="grid-top">
+    <div class="card">
+      <h2>1. Endpoint Log Ingestion (Windows &amp; Linux)</h2>
+      <textarea id="logInput" placeholder="Paste Windows/Linux endpoint logs here..."></textarea>
+      <div class="btn-row">
+        <button class="primary" onclick="runAnalysis()">Analyze Logs</button>
+        <button onclick="exportReport()">Export Incident Report (.md)</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>2. Attack Replay Scenarios</h2>
+      <div id="scenarioButtons" style="display:flex;flex-direction:column;gap:8px;"></div>
+      <h2 style="margin-top:16px;">Extracted IOCs (Deterministic)</h2>
+      <div id="iocBox" class="ioc-list">Run an analysis to extract IPs, URLs, and file hashes.</div>
+    </div>
+  </div>
+
+  <div class="metrics" id="metricsBar">
+    <div class="metric-box"><div class="metric-val" id="mEvents">0</div><div class="metric-lbl">Events Analyzed</div></div>
+    <div class="metric-box"><div class="metric-val" id="mSeverity">-</div><div class="metric-lbl">Incident Severity</div></div>
+    <div class="metric-box"><div class="metric-val" id="mMitre">0</div><div class="metric-lbl">MITRE Techniques</div></div>
+    <div class="metric-box"><div class="metric-val" id="mFp">0</div><div class="metric-lbl">False Positives Filtered</div></div>
+    <div class="metric-box"><div class="metric-val" id="mSpeed">-</div><div class="metric-lbl">Triage Speedup</div></div>
+  </div>
+
+  <div class="card" style="margin-bottom:18px;">
+    <h2>3. Attack Story Graph (Process &amp; Kill-Chain Timeline)</h2>
+    <div class="story-wrap" id="storyGraph">Load a scenario or paste logs to visualize the attack chain.</div>
+  </div>
+
+  <div class="card">
+    <h2>4. Explainable Alerts &amp; Safe Simulation Response Center</h2>
+    <div id="alertsBox">No alerts analyzed yet.</div>
+  </div>
+</main>
+
+<script>
+let lastResult = null;
+let scenarios = [];
+
+async function loadScenarios() {
+  const res = await fetch('/api/scenarios');
+  scenarios = await res.json();
+  const box = document.getElementById('scenarioButtons');
+  box.innerHTML = '';
+  scenarios.forEach((sc, idx) => {
+    const btn = document.createElement('button');
+    btn.textContent = sc.name;
+    btn.onclick = () => {
+      document.getElementById('logInput').value = sc.logs;
+      runAnalysis();
+    };
+    box.appendChild(btn);
+    if (idx === 0) {
+      document.getElementById('logInput').value = sc.logs;
+    }
+  });
+  runAnalysis();
+}
+
+async function runAnalysis() {
+  const logs = document.getElementById('logInput').value;
+  const res = await fetch('/api/analyze', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ logs })
+  });
+  lastResult = await res.json();
+  renderResult(lastResult);
+}
+
+function renderResult(data) {
+  const s = data.summary;
+  document.getElementById('mEvents').textContent = s.events_analyzed;
+  const sevEl = document.getElementById('mSeverity');
+  sevEl.textContent = s.overall_severity;
+  sevEl.className = 'metric-val sev-' + s.overall_severity;
+  document.getElementById('mMitre').textContent = s.mitre_techniques_count;
+  document.getElementById('mFp').textContent = s.false_positives;
+  document.getElementById('mSpeed').textContent = `${s.estimated_manual_triage_sec}s → ${s.tracelens_triage_sec}s`;
+
+  const iocs = data.iocs;
+  document.getElementById('iocBox').innerHTML =
+    `<div><strong>IPs:</strong> ${iocs.ips.length ? iocs.ips.join(', ') : 'None'}</div>` +
+    `<div><strong>URLs:</strong> ${iocs.urls.length ? iocs.urls.join(', ') : 'None'}</div>` +
+    `<div><strong>SHA256:</strong> ${iocs.sha256.length ? iocs.sha256.join(', ') : 'None'}</div>`;
+
+  renderStoryGraph(data.attack_story_graph);
+  renderAlerts(data.alerts);
+}
+
+function renderStoryGraph(nodes) {
+  const container = document.getElementById('storyGraph');
+  if (!nodes.length) {
+    container.textContent = 'No attack chain detected.';
+    return;
+  }
+  const width = Math.max(760, nodes.length * 240);
+  let svg = `<svg width="${width}" height="150" viewBox="0 0 ${width} 150" xmlns="http://www.w3.org/2000/svg">`;
+  nodes.forEach((n, i) => {
+    const x = 16 + i * 235;
+    const color = n.severity === 'Critical' ? '#ef4444' : n.severity === 'High' ? '#f97316' : n.severity === 'Medium' ? '#eab308' : '#22c55e';
+    if (i > 0) {
+      svg += `<line x1="${x - 25}" y1="72" x2="${x}" y2="72" stroke="#22d3ee" stroke-width="2.5" />`;
+      svg += `<polygon points="${x},72 ${x-7},67 ${x-7},77" fill="#22d3ee" />`;
+    }
+    svg += `<rect x="${x}" y="18" width="210" height="108" rx="10" fill="#081428" stroke="${color}" stroke-width="2" />`;
+    svg += `<text x="${x + 12}" y="38" fill="#22d3ee" font-size="11" font-weight="bold">Step ${n.step} &bull; ${n.technique_id}</text>`;
+    svg += `<text x="${x + 12}" y="58" fill="#ffffff" font-size="12" font-weight="bold">${n.label.slice(0, 26)}</text>`;
+    svg += `<text x="${x + 12}" y="78" fill="#94a3b8" font-size="11">${n.tactic}</text>`;
+    svg += `<text x="${x + 12}" y="98" fill="#cbd5e1" font-size="10">${n.host} (${n.process})</text>`;
+    svg += `<text x="${x + 12}" y="114" fill="#64748b" font-size="10">${n.timestamp}</text>`;
+  });
+  svg += `</svg>`;
+  container.innerHTML = svg;
+}
+
+function renderAlerts(alerts) {
+  const box = document.getElementById('alertsBox');
+  if (!alerts.length) {
+    box.textContent = 'No Sigma rules matched.';
+    return;
+  }
+  box.innerHTML = alerts.map((a, idx) => `
+    <div class="alert-card">
+      <div class="alert-head">
+        <div>
+          <strong class="sev-${a.severity}">[${a.severity}]</strong>
+          <strong>${a.title}</strong>
+          <span class="pill">${a.technique_id} &bull; ${a.tactic}</span>
+          <span class="pill">${a.classification} (${a.confidence}%)</span>
+        </div>
+        <button class="safe" onclick="approveAction(${idx}, this)">Approve Safe Containment</button>
+      </div>
+      <p style="margin:8px 0 4px;font-size:0.9rem;color:#cbd5e1;"><strong>Why flagged:</strong> ${a.explanation}</p>
+      <div class="evidence">${a.evidence.join('<br>')}</div>
+      <div style="font-size:0.85rem;color:#94a3b8;">
+        <strong>Recommended Next Steps:</strong> ${a.next_steps.join(' &bull; ')}
+      </div>
+    </div>
+  `).join('');
+}
+
+function approveAction(idx, btn) {
+  btn.textContent = 'Simulated Containment Approved ✓';
+  btn.disabled = true;
+}
+
+function exportReport() {
+  if (!lastResult) return;
+  const s = lastResult.summary;
+  const md = [
+    '# TraceLens-EDR Incident Investigation Report',
+    `- **Overall Severity:** ${s.overall_severity}`,
+    `- **Events Analyzed:** ${s.events_analyzed}`,
+    `- **MITRE ATT&CK Techniques:** ${s.mitre_techniques.join(', ') || 'None'}`,
+    `- **Extracted IPs:** ${lastResult.iocs.ips.join(', ') || 'None'}`,
+    '',
+    '## Explainable Alerts',
+    ...lastResult.alerts.map(a => `- **[${a.severity}] ${a.title}** (${a.technique_id} - ${a.classification}): ${a.explanation}`)
+  ].join('\n');
+  const blob = new Blob([md], { type: 'text/markdown' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'tracelens_incident_report.md';
+  a.click();
+}
+
+loadScenarios();
+</script>
+</body>
+</html>
